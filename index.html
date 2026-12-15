@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>GroundBible</title>
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="groundbible_webapp" />
+  <meta name="theme-color" content="#FAF7F0" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script>
+    window.__gsInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      window.__gsInstallPrompt = e;
+      window.dispatchEvent(new CustomEvent('gs-bip-ready'));
+    });
+  </script>
+</head>
+<body class="theme-paper">
+  <div id="appRoot">
+    <!-- Shown ONLY inside regular browser tab; 100% hidden when opened from Home Screen '웹앱' WebAPK -->
+    <div id="installBar">
+      <span id="installBarText">Chrome에서 'groundbible_webapp'을 설치하면 상단·하단 브라우저 바 없이 앱처럼 실행됩니다.</span>
+      <button id="btnInstallApp" type="button">앱 설치</button>
+      <button id="btnDismissInstall" type="button">닫기</button>
+    </div>
+
+    <div id="readerPane">
+      <!-- Exact Native GroundBible Top Header (Search · Voice · Photo; TTS removed) -->
+      <header id="topBar">
+        <div class="top-row">
+          <button id="locBtn" type="button">
+            <span id="locTitle">창세기 1:1 ▾</span>
+            <span id="locSub">개역한글 · 창세기 (1/50장)</span>
+          </button>
+          <button id="btnTopSearch" class="top-pill" type="button">검색</button>
+          <button id="btnTopVoice" class="top-pill" type="button">음성</button>
+          <button id="btnTopOcr" class="top-pill" type="button">사진</button>
+        </div>
+        <div id="topChipStrip"></div>
+        <div class="progress-track"><div id="progressFill"></div></div>
+      </header>
+
+      <button id="exitFullBtn" type="button">전체화면 종료</button>
+
+      <!-- Main Bible Reader Viewport (Center-Focus White Verse Highlight) -->
+      <main id="streamViewport"></main>
+
+      <!-- Symmetric Bottom Corner Action Pills -->
+      <button id="btnAiAsk" class="corner-fab" type="button">물어보기</button>
+      <button id="btnNextVerse" class="corner-fab" type="button">다음 절 ↓</button>
+
+      <!-- Exact Native GroundBible Bottom Dock (A- 36 A+ · 번역 · 스크롤 ↓ · 노트 · 전체화면 · 종이 · 고딕 · 줄·최적) -->
+      <nav id="bottomDock">
+        <button id="btnFontDec" class="dock-btn" type="button">A-</button>
+        <span id="dockFontVal">36</span>
+        <button id="btnFontInc" class="dock-btn" type="button">A+</button>
+        <button id="btnDockVersion" class="dock-btn" type="button">개역한글</button>
+        <button id="btnNotes" class="dock-btn" type="button">노트</button>
+        <button id="btnFullscreen" class="dock-btn" type="button">전체화면</button>
+        <button id="btnTheme" class="dock-btn" type="button">종이</button>
+        <button id="btnFontFam" class="dock-btn" type="button">고딕</button>
+        <button id="btnLine" class="dock-btn" type="button">줄·최적</button>
+      </nav>
+
+      <div id="zoomBadge">36</div>
+    </div>
+
+    <!-- Pull-Up Resizable Split Notes & Bookmarks Pane -->
+    <section id="studySplitPane">
+      <div id="splitDragHandle"></div>
+      <div class="study-bar">
+        <button id="tabStudyNotes" class="study-tab active" type="button">노트</button>
+        <button id="tabStudyBookmarks" class="study-tab" type="button">책갈피</button>
+        <div style="flex:1"></div>
+        <button id="btnInsertVerse" class="study-act" type="button">+ 현재 구절</button>
+        <button id="btnExportNotes" class="study-act" type="button">내보내기</button>
+        <button id="btnCloseStudy" class="study-act" type="button">닫기</button>
+      </div>
+      <textarea id="noteEditor" placeholder="말씀을 읽으며 떠오른 생각이나 기도를 적어보세요.&#10;상단 '+ 현재 구절'을 누르면 보고 있는 말씀이 바로 기록됩니다."></textarea>
+      <div id="bookmarksList"></div>
+    </section>
+  </div>
+
+  <!-- 1. Unified 66-Book (One-Screen OT/NT Lists + Drag Chapter Picker) & Instant Search Drawer -->
+  <div id="drawerModal" class="modal-scrim">
+    <div class="modal-sheet tall-sheet">
+      <div class="modal-head">
+        <h3>성경 66권 · 구절 검색</h3>
+        <button class="modal-close" data-close="drawerModal" type="button">닫기</button>
+      </div>
+
+      <!-- Always-ready Instant Search + Voice + Photo Bar right at top -->
+      <div class="input-row">
+        <input id="searchInput" class="text-input" type="search" placeholder="구절(마 12:1-21, 막 2-3장) 또는 키워드(사랑)" />
+        <button id="btnSearchVoice" class="modal-close" type="button">음성</button>
+        <button id="btnSearchOcr" class="modal-close" type="button">사진</button>
+        <button id="btnRunSearch" class="btn-primary" type="button">검색</button>
+      </div>
+      <div id="workerStat" class="worker-stat" style="display:none;"></div>
+
+      <div id="drawerScroll" class="modal-scroll">
+        <!-- One-Screen OT (39) / NT (27) Compact Grid View -->
+        <div id="bookView">
+          <div class="tab-row">
+            <button id="btnOT" class="tab-pill active" type="button">구약 39권</button>
+            <button id="btnNT" class="tab-pill" type="button">신약 27권</button>
+          </div>
+          <div id="bookGrid" class="book-grid compact-4"></div>
+
+          <div class="quick-examples-wrap">
+            <div class="sec-label" style="margin-top:12px;">빠른 다중 구절 예시</div>
+            <div class="example-row">
+              <button class="mini-example" data-q="마 12:1-21, 막 2-3장, 눅 6:12-19" type="button">마 12:1-21 · 막 2-3장</button>
+              <button class="mini-example" data-q="시편 23편, 로마서 8장" type="button">시 23 · 롬 8장</button>
+              <button class="mini-example" data-q="사랑" type="button">키워드: 사랑</button>
+              <button class="mini-example" data-q="평안" type="button">키워드: 평안</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Touch-Drag Multi-Chapter Range Picker (Exact Match to Native MainActivity.kt) -->
+        <div id="chapterView" style="display:none">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;">
+            <button id="btnBackBooks" class="modal-close" type="button">← 66권</button>
+            <strong id="chViewTitle" style="font-size:15.5px;flex:1"></strong>
+            <button id="btnDragModeToggle" class="modal-close active-pill" type="button">드래그 선택</button>
+            <button id="btnSelectAllCh" class="modal-close" type="button">전체</button>
+          </div>
+          <small id="chDragHint" style="color:var(--muted);display:block;margin-bottom:8px;">
+            장 번호 위에서 손가락을 쭉 드래그하면 여러 장을 한 번에 빠르게 선택할 수 있습니다.
+          </small>
+          <div id="chapterGrid" class="ch-grid drag-enabled"></div>
+        </div>
+      </div>
+
+      <div id="stickyPickBar" class="sticky-pick-bar">
+        <span id="pickSummaryText"></span>
+        <button id="btnPickClear" class="modal-close" type="button">초기화</button>
+        <button id="btnPickGo" class="btn-primary" type="button">이어읽기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. Multi-Version & Parallel Compare Modal (+ Personal NKRV / NIV Local Import) -->
+  <div id="versionModal" class="modal-scrim">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>번역본 선택 · 병렬 대조</h3>
+        <button class="modal-close" data-close="versionModal" type="button">닫기</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="sec-label">주 번역본 (기본 본문)</div>
+        <div id="primaryVerList"></div>
+
+        <div class="sec-label" style="margin-top:14px;">대조 번역본 (절 아래 함께 보기 · 기본 꺼짐)</div>
+        <div id="compareVerList"></div>
+
+        <div class="import-box">
+          <h4>개역개정 · 새번역 · NIV 등 개인 소장 번역본 추가</h4>
+          <p>
+            개역개정(대한성서공회)과 NIV(Biblica)는 저작권 보호 번역본이므로 공개 사이트에 기본 내장하지 않습니다.
+            보유하신 66권 성경 <b>JSON 또는 TXT 파일</b>(예: <code>창1:1 태초에...</code>)을 선택하면 외부 전송 없이 내 기기에만 저장해 기본 번역본으로 즉시 사용할 수 있습니다.
+          </p>
+          <div class="input-row" style="margin-bottom:6px;">
+            <input id="impShort" class="text-input" placeholder="짧은 이름 (예: 개역개정 / NIV)" />
+            <input id="impName" class="text-input" placeholder="전체 이름 (예: 개역개정 4판)" />
+          </div>
+          <label class="file-btn">
+            성경 파일 선택해 내 기기에 추가 (.json / .txt)
+            <input id="impFile" type="file" accept=".json,.txt,application/json,text/plain" style="display:none;" />
+          </label>
+          <div id="impStatus" class="ocr-status" style="margin-top:8px;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Camera / Gallery Crop OCR Search Modal -->
+  <div id="ocrModal" class="modal-scrim">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>사진 크롭 구절 인식</h3>
+        <button class="modal-close" data-close="ocrModal" type="button">닫기</button>
+      </div>
+      <div class="modal-scroll">
+        <div class="tab-row">
+          <label class="tab-pill active" style="text-align:center;">
+            카메라 촬영
+            <input id="ocrCameraInput" type="file" accept="image/*" capture="environment" style="display:none;" />
+          </label>
+          <label class="tab-pill" style="text-align:center;">
+            앨범에서 사진 선택
+            <input id="ocrGalleryInput" type="file" accept="image/*" style="display:none;" />
+          </label>
+        </div>
+        <div id="ocrCanvasWrap" class="ocr-canvas-wrap" style="display:none;">
+          <canvas id="ocrCanvas"></canvas>
+        </div>
+        <div id="ocrStatus" class="ocr-status">주보, 설교 화면, 종이 성경 사진을 찍고 구절 영역을 드래그해 주세요.</div>
+        <button id="btnRunOcr" class="btn-primary" style="width:100%;margin-bottom:10px;display:none;" type="button">선택 영역 텍스트 인식하기</button>
+        <div class="input-row">
+          <input id="ocrResultInput" class="text-input" placeholder="인식된 구절 또는 텍스트가 여기 표시됩니다" />
+          <button id="btnOcrGo" class="btn-primary" type="button">바로 열기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Instant Bible AI Q&A Sheet -->
+  <div id="aiModal" class="modal-scrim">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h3>성경 즉시 질문</h3>
+        <button class="modal-close" data-close="aiModal" type="button">닫기</button>
+      </div>
+      <div class="input-row">
+        <input id="aiInput" class="text-input" type="text" placeholder="궁금한 용어나 인물을 물어보세요 (예: 유월절이 뭐야?)" />
+        <button id="btnAiSend" class="btn-primary" type="button">질문</button>
+      </div>
+      <div id="aiQuickChips" class="banner-chips" style="margin-bottom:10px;"></div>
+      <div id="aiAnswer" class="modal-scroll ai-answer-box">읽고 있는 말씀에서 궁금한 용어나 인물을 입력해 보세요.</div>
+    </div>
+  </div>
+
+  <div id="toast"></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

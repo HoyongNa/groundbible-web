@@ -1,0 +1,19 @@
+{
+  "id": "/groundbible-web/",
+  "name": "groundbible_webapp",
+  "short_name": "groundbible_webapp",
+  "description": "한눈에 읽는 66권 다중 번역 성경",
+  "start_url": "/groundbible-web/",
+  "scope": "/groundbible-web/",
+  "display": "standalone",
+  "background_color": "#FAF7F0",
+  "theme_color": "#FAF7F0",
+  "orientation": "portrait-primary",
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
